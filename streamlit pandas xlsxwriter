@@ -1,0 +1,176 @@
+import streamlit as st
+import pandas as pd
+from io import BytesIO
+import time
+
+# 1. Page Configuration
+st.set_page_config(page_title="M.R KASHIF - Advanced Audit", layout="wide")
+
+# --- 2. LOGIN SYSTEM ---
+if 'logged_in' not in st.session_state:
+    st.session_state.logged_in = False
+
+if not st.session_state.logged_in:
+    col1, col2, col3 = st.columns([1, 1.5, 1])
+    with col2:
+        st.markdown("<h2 style='text-align: center;'>🔐 Sign In</h2>", unsafe_allow_html=True)
+        u = st.text_input("User ID")
+        p = st.text_input("Password", type="password")
+        if st.button("Access Dashboard", use_container_width=True):
+            if u == "Kashif" and p == "12345":
+                st.session_state.logged_in = True
+                st.rerun()
+            else: st.error("Access Denied")
+    st.stop()
+
+# --- 3. SIDEBAR ---
+st.sidebar.header("🏢 Company Profile")
+company_name = st.sidebar.text_input("Company Name", value="Global Trading Co.")
+reg_number = st.sidebar.text_input("Govt. Registration Number", value="102-AS-2025")
+
+# --- 4. MAIN FORM ---
+st.title(f"📑 Detailed Audit Form - {company_name}")
+
+with st.form("comprehensive_audit_form"):
+    
+    # --- SECTION 5, 6, 7: ASSETS ---
+    st.header("🧾 Current Assets")
+    c1, c2, c3 = st.columns(3)
+    with c1:
+        st.subheader("5. STOCK")
+        stock_in_hand = st.number_input("Stock in Hand", key="s5")
+    with c2:
+        st.subheader("6. TRADE DEBTORS")
+        trade_receivables = st.number_input("Trade Receivables", key="s6")
+    with c3:
+        st.subheader("7. ADVANCES")
+        advances_suppliers = st.number_input("Advances to Suppliers", key="s7")
+
+    st.divider()
+
+    # --- SECTION 8: CASH & BANK ---
+    st.header("💰 8. CASH AND BANK BALANCE")
+    b1, b2 = st.columns(2)
+    with b1:
+        cash_hand = st.number_input("Cash in Hand", key="s8_1")
+        cash_sarafi = st.number_input("Cash with Sarafi", key="s8_2")
+    with b2:
+        st.subheader("8.1 Cash at Bank")
+        bank_afn = st.number_input("GB Bank AFN A/c # 1099110000198", key="s8_3")
+        bank_usd = st.number_input("GB Bank USD A/c # 1009512000092", key="s8_4")
+
+    st.divider()
+
+    # --- SECTION 9, 10, 11: PAYABLES, TAX & COMMITMENTS ---
+    st.header("⚖️ Payables, Tax & Commitments")
+    p1, p2, p3 = st.columns(3)
+    with p1:
+        st.subheader("9. TRADE & OTHER PAYABLES")
+        trade_payables = st.number_input("Trade Payables", key="s9_1")
+        other_payables = st.number_input("Other Payable", key="s9_2")
+    with p2:
+        st.subheader("10. TAX PAYABLE")
+        opening_tax_bal = st.number_input("Opening Balance of Tax Payable")
+        tax_paid_less = st.number_input("Less: Tax Paid")
+    with p3:
+        st.subheader("11. CONTENGENCIES")
+        contingency_text = st.text_area("Commitments", value="There were no significant contingencies and commitments as at balance sheet date.")
+
+    st.divider()
+
+    # --- SECTION 12, 13: REVENUE & COST OF SALES ---
+    st.header("📊 12. REVENUE & 13. COST OF SALES")
+    r1, r2, r3 = st.columns(3)
+    with r1:
+        st.subheader("12. REVENUE - NET")
+        sales_year = st.number_input("Sales during the year")
+        brt_tax_rate = st.number_input("Business receipt tax (BRT) %", value=2.0)
+    with r2:
+        st.subheader("13. Production Costs")
+        opening_stock = st.number_input("Opening stock")
+        purchases = st.number_input("Purchases during the year")
+        elec_direct = st.number_input("Electricity expenses (Direct)")
+        labour_direct = st.number_input("Direct labour cost")
+        food_labour = st.number_input("Food cost for direct labour")
+    with r3:
+        st.subheader("Other Direct Costs")
+        rent_direct = st.number_input("Rental expenses (Direct)")
+        waste_direct = st.number_input("Waste")
+        fuel_direct = st.number_input("Fuel cost")
+        other_direct = st.number_input("Other direct expenses")
+        dep_direct = st.number_input("Depreciation (Direct)")
+        closing_stock = st.number_input("Closing stock")
+
+    st.divider()
+
+    # --- SECTION 14: ADMIN EXPENSES ---
+    st.header("🏢 14. GENERAL & ADMINISTRATIVE EXPENSES")
+    g1, g2, g3 = st.columns(3)
+    with g1:
+        admin_salaries = st.number_input("Salaries, wages & benefits")
+        admin_food = st.number_input("Food and entertainment")
+        admin_elec = st.number_input("Electricity expenses (Admin)")
+        money_transfer = st.number_input("Money transfer charges")
+    with g2:
+        utility_gas = st.number_input("Utility and gas charges")
+        admin_rent = st.number_input("Rental expenses (Admin)")
+        communication = st.number_input("Communication expenses")
+        travelling = st.number_input("Travelling expenses")
+    with g3:
+        stationary = st.number_input("Stationary expenses")
+        legal_prof = st.number_input("Legal and professional expenses")
+        misc_exp = st.number_input("Misc. expense")
+        dep_admin = st.number_input("Depreciation (Admin)")
+
+    # --- RUN BUTTON ---
+    submit_audit = st.form_submit_button("🚀 Generate Full Certified Report")
+
+# --- 5. REPORT GENERATION ---
+if submit_audit:
+    # Math Calculations
+    brt_amount = sales_year * (brt_tax_rate / 100)
+    total_cost_sales = (opening_stock + purchases + elec_direct + labour_direct + food_labour + rent_direct + waste_direct + fuel_direct + other_direct + dep_direct) - closing_stock
+    total_admin_exp = admin_salaries + admin_food + admin_elec + money_transfer + utility_gas + admin_rent + communication + travelling + stationary + legal_prof + misc_exp + dep_admin
+    
+    profit_before_tax = sales_year - brt_amount - total_cost_sales - total_admin_exp
+    income_tax_provision = profit_before_tax * 0.20 if profit_before_tax > 0 else 0
+    final_profit = profit_before_tax - income_tax_provision
+    
+    # Display Logic
+    st.markdown("---")
+    st.success("Financial Audit Completed!")
+    
+    # Official Report Header
+    st.markdown(f"""
+        <div style="text-align: center; border: 5px double #333; padding: 20px;">
+            <h1>{company_name}</h1>
+            <p>Registration #: {reg_number}</p>
+            <hr>
+            <h2>FINANCIAL STATEMENT SUMMARY</h2>
+        </div>
+    """, unsafe_allow_html=True)
+
+    
+
+    # Tables
+    res_col1, res_col2 = st.columns(2)
+    with res_col1:
+        st.subheader("Profit & Loss Details")
+        st.write(f"Total Sales: {sales_year:,.2f}")
+        st.write(f"BRT Tax: ({brt_amount:,.2f})")
+        st.write(f"Cost of Sales: ({total_cost_sales:,.2f})")
+        st.write(f"Admin Expenses: ({total_admin_exp:,.2f})")
+        st.write(f"Income Tax Provision (20%): ({income_tax_provision:,.2f})")
+        st.markdown(f"### Net Profit: {final_profit:,.2f}")
+
+    with res_col2:
+        st.subheader("Balance Sheet Highlights")
+        st.write(f"Total Cash & Bank: {cash_hand + cash_sarafi + bank_afn + bank_usd:,.2f}")
+        st.write(f"Inventory (Stock): {stock_in_hand:,.2f}")
+        st.write(f"Tax Payable (Closing): {(opening_tax_bal + brt_amount + income_tax_provision) - tax_paid_less:,.2f}")
+
+    # Export to Excel
+    output = BytesIO()
+    with pd.ExcelWriter(output, engine='xlsxwriter') as writer:
+        pd.DataFrame({"Item": ["Net Sales", "Net Profit", "Total Assets"], "Value": [sales_year, final_profit, stock_in_hand]}).to_excel(writer, index=False)
+    st.download_button("📥 Download Official Audit Excel", output.getvalue(), f"{company_name}_Full_Report.xlsx")
